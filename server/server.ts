@@ -4,6 +4,7 @@ import cors from "cors";
 import connectDB from "./config/db.js";
 import authRouter from "./routes/authRoutes.js";
 import { NextFunction } from "express";
+import restaurantRouter from "./routes/restaurantRoutes.js";
 
 const app = express();
 // connect to database
@@ -19,6 +20,7 @@ app.get('/', (req: Request, res: Response) => {
     res.send('Server is Live!');
 });
 app.use("/api/auth", authRouter);
+app.use("/api/restaurants", restaurantRouter);
 
 // Global Error Handler
 app.use((err: Error, req: Request, res: Response, next: NextFunction)=>{
