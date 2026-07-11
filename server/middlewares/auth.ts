@@ -50,6 +50,7 @@ export const ownerOnly = (req: AuthRequest, res: Response, next: NextFunction): 
   if(req.user && (req.user.role === "owner" || req.user.role === "admin")){
     next()
   }else{
+    console.error("Owner access denied for role:", req.user?.role, "userId:", req.user?._id?.toString());
     res.status(403).json({ message: "Access denied, restaurant owner role required" });
   }
 }

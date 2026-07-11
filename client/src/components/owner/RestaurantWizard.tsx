@@ -2,7 +2,8 @@
 import React, { useState } from "react";
 import { Utensils, Upload, Image } from "lucide-react";
 import toast from "react-hot-toast";
-import { dummyRestaurant } from "../../assets/assets.ts";
+import { useAppContext } from "../../context/AppContext.tsx";
+import api from "../../lib/api.ts";
 
 interface RestaurantWizardProps {
     setRestaurant: (restaurant: any) => void;
@@ -33,6 +34,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
     ]);
     const [totalSeats, setTotalSeats] = useState("20");
     const [formLoading, setFormLoading] = useState(false);
+    const { user } = useAppContext();
 
     const defaultSlots = [
         "12:00",
@@ -68,6 +70,10 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
 
     const handleCreateRestaurant = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!user || (user.role !== "owner" && user.role !== "admin")) {
+            toast.error("Only restaurant owner accounts can submit a profile. Please log in as an owner.");
+            return;
+        }
         setFormLoading(true);
         try {
             const formData = new FormData();
@@ -85,7 +91,9 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                 formData.append("image", imageFile);
             }
 
-            setRestaurant(dummyRestaurant[0]);
+            const res = await api.post("/owner/restaurant", formData);
+            setRestaurant(res.data);
+
             toast.success("Restaurant profile submitted successfully! Awaiting Admin approval.");
         } catch (error: any) {
             toast.error(error?.response?.data?.message || "Failed to register restaurant");
