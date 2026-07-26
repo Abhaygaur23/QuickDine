@@ -149,15 +149,18 @@ export const updateOwnerRestaurant = async (req: AuthRequest, res: Response): Pr
 // GET /api/owner/bookings
 export const getOwnerBookings = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const restaurant = await Restaurant.findOne({ owner: req.user?._id });
+    const restaurants = await Restaurant.find({ owner: req.user?._id });
 
-    if (!restaurant) {
+    if (!restaurants.length) {
       res.status(404).json({ message: "Restaurant profile not found" });
       return;
     }
 
-    const bookings = await Booking.find({ restaurant: restaurant._id })
+    const restaurantIds = restaurants.map((restaurant) => restaurant._id);
+
+    const bookings = await Booking.find({ restaurant: { $in: restaurantIds } })
       .populate("user", "name email phone")
+      .populate("restaurant", "name")
       .sort({ date: -1, time: -1 });
 
     res.json(bookings);
@@ -182,11 +185,15 @@ export const updateBookingStatus = async (req: AuthRequest, res: Response): Prom
       res.status(404).json({ message: "Booking not found" });
       return;
     }
-    // Verify booking belongs to the owner's restaurant
-    const restaurant = await Restaurant.findById(booking.restaurant);
-    if (!restaurant || restaurant.owner.toString() !== req.user?._id.toString()) {
-    res.status(401).json({ message: "Not authorized to manage this booking" });
-    return;
+
+    const restaurants = await Restaurant.find({ owner: req.user?._id });
+    const isOwnerRestaurant = restaurants.some(
+      (restaurant) => restaurant._id.toString() === booking.restaurant.toString()
+    );
+
+    if (!isOwnerRestaurant) {
+      res.status(401).json({ message: "Not authorized to manage this booking" });
+      return;
     }
 
     booking.status = status;
