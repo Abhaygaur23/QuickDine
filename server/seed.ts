@@ -23,7 +23,7 @@ const seedData = async () => {
     const salt = await bcrypt.genSalt(10);
     const adminPassword = await bcrypt.hash("admin123", salt);
     const userPassword = await bcrypt.hash("user123", salt);
-    const ownerPassword = await bcrypt.hash("wner123", salt);
+    const ownerPassword = await bcrypt.hash("owner123", salt);
 
     // Admin
     const adminUser = await User.create({
