@@ -4,42 +4,16 @@ import { Restaurant } from "../models/Restaurants.js";
 import { v2 as cloudinary } from 'cloudinary'
 import { Booking } from "../models/Booking.js";
 
-const cloudinaryConfig = {
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-  secure: true,
-};
-
-if (cloudinaryConfig.cloud_name && cloudinaryConfig.api_key && cloudinaryConfig.api_secret) {
-  cloudinary.config(cloudinaryConfig);
-}
-
 // Helper function to upload buffer to Cloudinary
-const uploadToCloudinary = (fileBuffer: Buffer): Promise<{ secure_url: string }> => {
+const uploadToCloudinary = (fileBuffer: Buffer) : Promise<{secure_url: string}> => {
   return new Promise((resolve, reject) => {
-    if (!cloudinaryConfig.cloud_name || !cloudinaryConfig.api_key || !cloudinaryConfig.api_secret) {
-      return reject(new Error("Cloudinary credentials are not configured. Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET."));
-    }
-
-    const stream = cloudinary.uploader.upload_stream(
-      { folder: "QuickDine", resource_type: "auto" },
-      (error, result) => {
-        if (error) {
-          console.error("Cloudinary upload error:", error);
-          return reject(error);
-        }
-
-        if (!result?.secure_url) {
-          return reject(new Error("Upload failed: missing secure URL"));
-        }
-
-        resolve({ secure_url: result.secure_url });
-      },
-    );
-
-    stream.end(fileBuffer);
-  });
+    const stream = cloudinary.uploader.upload_stream({ folder: "QuickDine" }, (error, result) => {
+      if (error) return reject(error);
+      if (!result) return reject(new Error("Upload failed"));
+      resolve({ secure_url: result.secure_url })
+    })
+    stream.end(fileBuffer)
+  })
 }
 
 
