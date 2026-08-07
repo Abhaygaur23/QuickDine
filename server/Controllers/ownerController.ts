@@ -5,38 +5,54 @@ import { v2 as cloudinary } from 'cloudinary'
 import { Booking } from "../models/Booking.js";
 
 const cloudinaryConfig = {
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
   api_secret: process.env.CLOUDINARY_API_SECRET,
+  upload_preset: process.env.CLOUDINARY_UPLOAD_PRESET,
   secure: true,
 };
 
-if (cloudinaryConfig.cloud_name && cloudinaryConfig.api_key && cloudinaryConfig.api_secret) {
+if (process.env.CLOUDINARY_URL) {
+  cloudinary.config(process.env.CLOUDINARY_URL);
+} else if (cloudinaryConfig.cloud_name && cloudinaryConfig.api_key && cloudinaryConfig.api_secret) {
   cloudinary.config(cloudinaryConfig);
+} else if (cloudinaryConfig.cloud_name) {
+  cloudinary.config({ cloud_name: cloudinaryConfig.cloud_name, secure: true });
 }
 
 // Helper function to upload buffer to Cloudinary
 const uploadToCloudinary = (fileBuffer: Buffer): Promise<{ secure_url: string }> => {
   return new Promise((resolve, reject) => {
-    if (!cloudinaryConfig.cloud_name || !cloudinaryConfig.api_key || !cloudinaryConfig.api_secret) {
-      return reject(new Error("Cloudinary credentials are not configured. Please set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET."));
+    const hasSignedCreds = Boolean(process.env.CLOUDINARY_URL || (process.env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_NAME) && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
+    const hasUnsignedPreset = Boolean(process.env.CLOUDINARY_UPLOAD_PRESET && (process.env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_NAME));
+
+    if (!hasSignedCreds && !hasUnsignedPreset) {
+      return reject(new Error("Cloudinary credentials are not configured. Please set CLOUDINARY_URL or the CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET pair."));
     }
 
-    const stream = cloudinary.uploader.upload_stream(
-      { folder: "QuickDine", resource_type: "auto" },
-      (error, result) => {
-        if (error) {
-          console.error("Cloudinary upload error:", error);
-          return reject(error);
-        }
+    const uploadOptions: Record<string, string> = {
+      folder: "QuickDine",
+      resource_type: "auto",
+    };
 
-        if (!result?.secure_url) {
-          return reject(new Error("Upload failed: missing secure URL"));
-        }
+    if (process.env.CLOUDINARY_UPLOAD_PRESET) {
+      uploadOptions.upload_preset = process.env.CLOUDINARY_UPLOAD_PRESET;
+    }
 
-        resolve({ secure_url: result.secure_url });
-      },
-    );
+    const stream = cloudinary.uploader.upload_stream(uploadOptions, (error, result) => {
+      if (error) {
+        const errorMessage = error?.message || error?.error?.message || "Unknown Cloudinary error";
+        const statusCode = error?.http_code ? ` (HTTP ${error.http_code})` : "";
+        console.error("Cloudinary upload error:", errorMessage, statusCode);
+        return reject(new Error(`Cloudinary upload failed${statusCode}: ${errorMessage}`));
+      }
+
+      if (!result?.secure_url) {
+        return reject(new Error("Upload failed: missing secure URL"));
+      }
+
+      resolve({ secure_url: result.secure_url });
+    });
 
     stream.end(fileBuffer);
   });
