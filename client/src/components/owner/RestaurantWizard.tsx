@@ -168,7 +168,7 @@ export default function RestaurantWizard({ setRestaurant }: RestaurantWizardProp
                             <label className="inline-flex items-center gap-1.5 px-4 py-2 border border-outline-variant/40 hover:border-primary hover:text-primary transition-colors text-[10px] font-medium tracking-wider uppercase rounded-sm cursor-pointer bg-white">
                                 <Upload size={12} />
                                 {imageFile ? "Change Image" : "Upload Image"}
-                                <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
+                                <input name="image" type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
                             </label>
                             {imageFile && <span className="block text-[10px] text-secondary font-medium">Selected: {imageFile.name}</span>}
                         </div>
